@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HomeHelp">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>HomeHelp Puttur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f5fb;color:#1d1b26;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+header{background:#7c3aed;color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+main{padding:14px;max-width:560px;margin:0 auto}
+h2{font-size:16px;margin:18px 0 8px;color:#4b4760}
+h3{font-size:17px;margin:4px 0 6px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer}
+.card small{color:#6b6880;display:block;margin-top:3px;font-size:13px}
+.price{font-weight:700;color:#7c3aed;white-space:nowrap;font-size:15px;text-align:right}
+.price small{font-weight:400;color:#6b6880;font-size:12px}
+.btn{background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;width:100%;cursor:pointer;margin-top:6px}
+.btn.ghost{background:#ede9fe;color:#5b21b6}
+.btn.danger{background:#fee2e2;color:#991b1b}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d6d3e3;border-radius:10px;font-size:16px;margin:4px 0 12px;background:#fff;font-family:inherit}
+label{font-size:14px;color:#4b4760;display:block}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px}
+.chk input{width:auto;margin:3px 0 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e5e3ee;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:#6b6880;cursor:pointer}
+nav button.on{color:#7c3aed;font-weight:700}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #e5e3ee;font-size:15px}
+.row b{font-weight:600}
+.tag{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:8px;padding:2px 8px;font-size:12px;margin-left:4px}
+.status{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;background:#fef3c7;color:#92400e}
+.status.ok{background:#dcfce7;color:#166534}
+.status.bad{background:#fee2e2;color:#991b1b}
+.note{font-size:13px;color:#6b6880;margin:4px 0 10px}
+.big{font-size:28px;font-weight:700;color:#7c3aed;text-align:center;margin:16px 0}
+.stat{background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat b{display:block;font-size:20px;color:#7c3aed}
+.stat span{font-size:12px;color:#6b6880}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.err{color:#b91c1c;font-size:14px;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid #e5e3ee;text-align:left}
+.warn{background:#fef9c3;border-radius:10px;padding:10px;font-size:13px;margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1>HomeHelp Puttur</h1></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+
+<script>
+/* ---------- Catalogue ---------- */
+const CATS = {
+  fix:    'Fix-it (4-hour response)',
+  home:   'Home care',
+  beauty: 'Beauty at home and add-ons'
+};
+
+// rule: flat100 | makeup | drape | jewel | pct10 | deep
+// q: true = quantity multiplies the price
+const SERVICES = [
+  {id:'plumb', cat:'fix', name:'Plumbing', desc:'Taps, toilets, drains, leaks, water heater fitting', price:199, unit:'visit', rule:'flat100'},
+  {id:'elec',  cat:'fix', name:'Electrical', desc:'Wiring, switches, fans, lights, MCB and fuse faults', price:199, unit:'visit', rule:'flat100'},
+  {id:'appl',  cat:'fix', name:'Appliance repair', desc:'Fridge, washing machine, geyser, AC basics', price:349, unit:'visit', rule:'flat100'},
+  {id:'tank',  cat:'fix', name:'Water tank cleaning', desc:'Overhead and sump tanks', price:899, unit:'job', rule:'flat100'},
+
+  {id:'deepfull', cat:'home', name:'Deep cleaning (full home)', desc:'Full home, kitchen, bathroom, floors', price:2500, unit:'job', rule:'deep'},
+  {id:'kitchen',  cat:'home', name:'Kitchen deep cleaning', desc:'Chimney, cabinets, appliances, tiles', price:999, unit:'job', rule:'pct10'},
+  {id:'bath',     cat:'home', name:'Bathroom deep cleaning', desc:'Descaling, tiles, fittings', price:599, unit:'job', rule:'pct10'},
+  {id:'sofa',     cat:'home', name:'Sofa cleaning', desc:'Per seat, fabric-safe methods', price:300, unit:'seat', rule:'pct10', q:true},
+  {id:'carpet',   cat:'home', name:'Carpet and mattress cleaning', desc:'Per square foot or per piece', price:400, unit:'piece', rule:'pct10', q:true},
+  {id:'postcon',  cat:'home', name:'Post-construction cleaning', desc:'Dust and debris after renovation', price:3000, unit:'job', rule:'deep'},
+  {id:'movein',   cat:'home', name:'Move-in / move-out cleaning', desc:'Full home with checklist', price:2500, unit:'job', rule:'deep'},
+  {id:'window',   cat:'home', name:'Window and glass cleaning', desc:'Interior and exterior, where safe', price:399, unit:'job', rule:'pct10'},
+  {id:'pest',     cat:'home', name:'Pest control', desc:'Through a licensed partner only', price:1200, unit:'job', rule:'pct10'},
+
+  {id:'guest',  cat:'beauty', name:'Guest makeup', desc:'Per person, booked for your function date', price:800, unit:'person', rule:'makeup', q:true},
+  {id:'bridal', cat:'beauty', name:'Bridal and engagement makeup', desc:'Premium artist, booked early', price:5000, unit:'booking', rule:'pct10'},
+  {id:'mens',   cat:'beauty', name:"Men's grooming and hair", desc:'Haircut, beard, styling at home', price:400, unit:'person', rule:'flat100', q:true},
+  {id:'haircut',cat:'beauty', name:'Haircut at home', desc:'Per person', price:300, unit:'person', rule:'flat100', q:true},
+  {id:'facial', cat:'beauty', name:'Facial at home', desc:'Per person', price:600, unit:'person', rule:'pct10', q:true},
+  {id:'hair',   cat:'beauty', name:'Hair styling add-on', desc:'Add to makeup or facial', price:200, unit:'booking', rule:'pct10', addon:true},
+  {id:'drape',  cat:'beauty', name:'Saree draping add-on', desc:'Per saree', price:150, unit:'saree', rule:'drape', q:true, addon:true},
+  {id:'mehendi',cat:'beauty', name:'Mehendi', desc:'Stylist price, add to any booking', price:800, unit:'booking', rule:'flat100', addon:true},
+  {id:'jewel',  cat:'beauty', name:'Jewellery rental (refundable deposit)', desc:'Per piece, deposit held on pickup', price:300, unit:'piece', rule:'jewel', q:true, addon:true}
+];
+
+const RULE_TEXT = {
+  flat100:'₹100 per booking',
+  makeup:'₹100 per person',
+  drape:'₹20 per saree',
+  jewel:'₹50 per piece',
+  pct10:'10% of ticket (min ₹10)',
+  deep:'₹500 up to ₹3,000; above that 20% of the excess (to confirm)'
+};
+
+const byId = id => SERVICES.find(s => s.id === id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+const today = () => new Date().toISOString().slice(0,10);
+
+/* ---------- Commission engine (internal, never shown to customers) ---------- */
+function comm(s, q){
+  const amount = s.price * q;
+  switch(s.rule){
+    case 'flat100': return 100;
+    case 'makeup':  return 100 * q;
+    case 'drape':   return 20 * q;
+    case 'jewel':   return 50 * q;
+    case 'pct10':   return Math.max(10, Math.round(amount * 0.10));
+    case 'deep':
+      if (amount < 2500) return Math.max(10, Math.round(amount * 0.10));
+      return amount <= 3000 ? 500 : Math.round(500 + 0.20 * (amount - 3000));
+  }
+  return 0;
+}
+
+/* ---------- State ---------- */
+let S = {view:'home', svc:null, draft:null, last:null};
+let bookings = JSON.parse(localStorage.getItem('hh_bookings') || '[]');
+const persist = () => localStorage.setItem('hh_bookings', JSON.stringify(bookings));
+
+/* ---------- Helpers ---------- */
+function items(draft){
+  const s = byId(draft.svc);
+  const q = s.q ? draft.qty : 1;
+  const out = [{name:s.name, qty:q, amount:s.price*q, comm:comm(s,q)}];
+  draft.addons.forEach(id => {
+    const a = byId(id);
+    const aq = a.q ? draft.qty : 1;
+    out.push({name:a.name, qty:aq, amount:a.price*aq, comm:comm(a,aq)});
+  });
+  return out;
+}
+
+function beep(){
+  try{
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(); const g = ac.createGain();
+    o.frequency.value = 880; g.gain.value = 0.2;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.35);
+  }catch(e){}
+}
+
+function announce(b){
+  beep();
+  try{
+    const u = new SpeechSynthesisUtterance(`Your booking for ${b.service} on ${b.date}, ${b.slot}, is confirmed. Booking number ${b.id.slice(-4).split('').join(' ')}.`);
+    u.lang = 'en-IN'; speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- Navigation ---------- */
+function go(view){ S.view = view; S.svc = null; S.draft = null; render(); window.scrollTo(0,0); }
+
+function render(){
+  const tabs = [['home','Home'],['bookings','My bookings'],['admin','Admin']];
+  const activeTab = S.view === 'bookings' ? 'bookings' : S.view === 'admin' ? 'admin' : 'home';
+  document.getElementById('nav').innerHTML = tabs.map(([k,l]) =>
+    `<button class="${activeTab===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+
+  const v = {home:viewHome, book:viewBook, summary:viewSummary, done:viewDone, bookings:viewBookings, admin:viewAdmin}[S.view];
+  document.getElementById('app').innerHTML = v();
+}
+
+/* ---------- Views ---------- */
+function card(s){
+  return `<div class="card" onclick="openBook('${s.id}')">
+    <div><b>${esc(s.name)}</b>${s.addon?'<span class="tag">add-on</span>':''}<small>${esc(s.desc)}</small></div>
+    <div class="price">from ${inr(s.price)}<small><br>${s.q?'per '+s.unit:'per '+s.unit}</small></div></div>`;
+}
+
+function viewHome(){
+  let h = `<p class="note">Book a verified home service in Puttur. Usually matched within 1 hour for events and within 4 hours for repairs.</p>`;
+  for (const [k,label] of Object.entries(CATS)){
+    h += `<h2>${label}</h2>` + SERVICES.filter(s => s.cat === k).map(card).join('');
+  }
+  h += `<p class="note">Prices shown are starting prices. Final price is confirmed before payment.</p>`;
+  return h;
+}
+
+function openBook(id){ S.view='book'; S.svc=id; render(); window.scrollTo(0,0); }
+
+function viewBook(){
+  const s = byId(S.svc);
+  const addons = SERVICES.filter(x => x.addon && x.id !== s.id);
+  return `<h3>${esc(s.name)}</h3>
+  <p class="note">${esc(s.desc)}</p>
+  <label>Quantity (${s.unit}${s.q?'s':''})</label>
+  <input type="number" id="qty" min="1" max="50" value="1">
+  <label>Date</label>
+  <input type="date" id="date" min="${today()}" value="${today()}">
+  <label>Time window</label>
+  <select id="slot"><option>9 AM – 12 PM</option><option>12 PM – 4 PM</option><option>4 PM – 8 PM</option></select>
+  <label>Area or address (we match within 2 km)</label>
+  <textarea id="area" rows="2" placeholder="e.g. Near Bus Stand, Puttur"></textarea>
+  <label>Your mobile number (used for OTP; never shared with providers)</label>
+  <input type="tel" id="phone" placeholder="+91 ">
+  ${addons.length && s.cat==='beauty' ? `<h2>Add-ons</h2>` + addons.map(a =>
+    `<label class="chk"><input type="checkbox" class="addon" value="${a.id}"><span>${esc(a.name)} · ${inr(a.price)}${a.q?' per '+a.unit:''}</span></label>`).join('') : ''}
+  <label class="chk"><input type="checkbox" id="consent"><span>I agree to the Terms, Privacy Policy and Cancellation Policy (6 hours free cancellation).</span></label>
+  <div id="err" class="err"></div>
+  <button class="btn" onclick="review()">Review booking</button>
+  <button class="btn ghost" onclick="go('home')">Back</button>`;
+}
+
+function review(){
+  const s = byId(S.svc);
+  const qty = Math.max(1, parseInt(document.getElementById('qty').value || '1', 10));
+  const date = document.getElementById('date').value;
+  const slot = document.getElementById('slot').value;
+  const area = document.getElementById('area').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const consent = document.getElementById('consent').checked;
+  const addons = [...document.querySelectorAll('.addon:checked')].map(x => x.value);
+  const err = [];
+  if (!date || date < today()) err.push('Pick a date from today onward.');
+  if (area.length < 5) err.push('Enter your area or address.');
+  if (!/^\+?\d{10,13}$/.test(phone.replace(/\s/g,''))) err.push('Enter a valid mobile number.');
+  if (!consent) err.push('Please accept the terms to continue.');
+  if (err.length){ document.getElementById('err').innerHTML = err.map(esc).join('<br>'); return; }
+  S.draft = {svc:s.id, qty, date, slot, area, phone, addons};
+  S.view = 'summary'; render(); window.scrollTo(0,0);
+}
+
+function viewSummary(){
+  const d = S.draft;
+  const its = items(d);
+  const total = its.reduce((a,i) => a + i.amount, 0);
+  return `<h3>Review your booking</h3>
+  <p class="note">${esc(d.date)} · ${esc(d.slot)} · ${esc(d.area)}</p>
+  ${its.map(i => `<div class="row"><span>${esc(i.name)} × ${i.qty}</span><b>${inr(i.amount)}</b></div>`).join('')}
+  <div class="row"><span><b>Total</b></span><b>${inr(total)}</b></div>
+  <p class="note">Your advance locks the slot. Remaining balance is paid after the job. Free cancellation up to 6 hours before the slot.</p>
+  <div class="warn">Payment is simulated in this demo. The live version opens Razorpay Checkout here.</div>
+  <button class="btn" onclick="confirmBooking()">Pay ${inr(total)} and book</button>
+  <button class="btn ghost" onclick="S.view='book';render()">Edit</button>`;
+}
+
+function confirmBooking(){
+  const d = S.draft;
+  const its = items(d);
+  const b = {
+    id: 'HH' + Date.now(),
+    service: its.map(i => i.name).join(' + '),
+    date: d.date, slot: d.slot, area: d.area, phone: d.phone,
+    total: its.reduce((a,i) => a + i.amount, 0),
+    commission: its.reduce((a,i) => a + i.comm, 0),
+    status: 'Matching',
+    created: new Date().toISOString()
+  };
+  bookings.unshift(b); persist();
+  S.last = b; S.view = 'done'; S.draft = null; render(); window.scrollTo(0,0);
+}
+
+function viewDone(){
+  const b = S.last;
+  setTimeout(() => {}, 0);
+  return `<div class="big">Booking received</div>
+  <div class="card" style="cursor:default"><div><b>${esc(b.id)}</b><small>${esc(b.service)}</small>
+  <small>${esc(b.date)} · ${esc(b.slot)} · ${esc(b.area)}</small></div><div class="price">${inr(b.total)}</div></div>
+  <p class="note">We are matching a verified provider now. Usually confirmed within 1 hour for events and 4 hours for repairs. You will hear a confirmation when a provider accepts.</p>
+  <button class="btn" onclick="go('bookings')">View my bookings</button>
+  <button class="btn ghost" onclick="go('home')">Book another service</button>`;
+}
+
+function viewBookings(){
+  if (!bookings.length) return `<p class="note">No bookings yet. Book your first service from Home.</p>
+    <button class="btn" onclick="go('home')">Browse services</button>`;
+  return `<h2>Your bookings</h2>` + bookings.map(b => {
+    const cls = b.status === 'Confirmed' ? 'ok' : b.status === 'Cancelled' ? 'bad' : '';
+    return `<div class="card" style="cursor:default;display:block">
+      <div style="display:flex;justify-content:space-between"><b>${esc(b.id)}</b><span class="status ${cls}">${esc(b.status)}</span></div>
+      <small>${esc(b.service)}</small>
+      <small>${esc(b.date)} · ${esc(b.slot)} · ${esc(b.area)}</small>
+      <div class="price" style="text-align:left;margin-top:6px">${inr(b.total)}</div>
+      ${b.status!=='Cancelled' ? `<button class="btn danger" onclick="cancelBk('${b.id}')">Cancel</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function cancelBk(id){
+  const b = bookings.find(x => x.id === id);
+  if (!b || !confirm('Cancel this booking?')) return;
+  b.status = 'Cancelled'; persist(); render();
+}
+
+function viewAdmin(){
+  const active = bookings.filter(b => b.status !== 'Cancelled');
+  const gmv = active.reduce((a,b) => a + b.total, 0);
+  const com = active.reduce((a,b) => a + b.commission, 0);
+  const rows = bookings.map(b => `<tr>
+    <td>${esc(b.id.slice(-6))}</td><td>${esc(b.service)}</td><td>${inr(b.total)}</td><td><b>${inr(b.commission)}</b></td>
+    <td><span class="status ${b.status==='Confirmed'?'ok':b.status==='Cancelled'?'bad':''}">${esc(b.status)}</span></td>
+    <td>${b.status==='Matching'?`<button class="btn ghost" style="padding:6px;margin:0" onclick="assign('${b.id}')">Assign</button>`:''}</td></tr>`).join('');
+  return `<h2>Summary</h2>
+  <div class="grid">
+    <div class="stat"><b>${active.length}</b><span>Active bookings</span></div>
+    <div class="stat"><b>${inr(gmv)}</b><span>Customer GMV</span></div>
+    <div class="stat"><b>${inr(com)}</b><span>Our commission</span></div>
+    <div class="stat"><b>${active.length? Math.round(com/active.length) : 0}</b><span>Avg commission ₹</span></div>
+  </div>
+  <h2>Bookings</h2>
+  ${bookings.length ? `<div style="overflow-x:auto"><table><tr><th>ID</th><th>Service</th><th>Total</th><th>Comm.</th><th>Status</th><th></th></tr>${rows}</table></div>` : '<p class="note">No bookings yet.</p>'}
+  <h2>Commission rules (internal)</h2>
+  <table>${SERVICES.map(s => `<tr><td>${esc(s.name)}</td><td>${RULE_TEXT[s.rule]}</td></tr>`).join('')}</table>
+  <div class="warn">Admin view has no login in this MVP. Add authentication before launch. The "Assign" button simulates a provider accepting and triggers the spoken confirmation.</div>
+  <button class="btn danger" onclick="if(confirm('Clear all demo bookings?')){bookings=[];persist();render()}">Clear demo data</button>`;
+}
+
+function assign(id){
+  const b = bookings.find(x => x.id === id);
+  if (!b) return;
+  b.status = 'Confirmed'; persist(); render(); announce(b);
+}
+
+/* ---------- Boot ---------- */
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
